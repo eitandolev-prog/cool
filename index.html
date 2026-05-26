@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Super Bear Island</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#121225;color:white;text-align:center;font-family:Arial Black,Arial,sans-serif;touch-action:none;user-select:none}
+button,input{font-family:inherit}
+button{border:0;border-radius:16px;padding:13px 22px;font-size:18px;font-weight:bold;color:white;background:#27ae60;box-shadow:0 5px 0 #176d3a}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #176d3a}
+input{padding:13px;border-radius:12px;border:0;font-size:18px;text-align:center;max-width:280px}
+#lobby{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle,#24244f,#050508);padding:14px}
+h1{color:#f1c40f;margin:4px;font-size:42px;text-shadow:0 4px 10px #000}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.badge{background:#000b;border:2px solid #f1c40f;border-radius:999px;padding:8px 13px;font-size:16px}
+.panel{background:#0009;border:3px solid #e67e22;border-radius:22px;padding:10px;max-width:430px;width:min(90vw,430px);max-height:45vh;overflow-y:auto}
+#shop,#charShop{display:none}
+.shopItem{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#ffffff18;border-radius:14px;padding:7px;margin:6px 0;font-size:14px}
+.shopItem div{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.shopItem button{font-size:12px;padding:7px 9px}
+canvas{display:none;background:#67aa5d}
+#ui{position:fixed;top:6px;left:0;right:0;z-index:5;display:none;justify-content:center;flex-wrap:wrap;pointer-events:none}
+#controls{display:none;position:fixed;inset:0;z-index:10;pointer-events:none}
+.ctrl{position:absolute;pointer-events:auto;opacity:.9}
+#up{left:75px;bottom:138px}#down{left:75px;bottom:45px}#left{left:18px;bottom:91px}#right{left:132px;bottom:91px}
+#attack{right:18px;bottom:78px;background:#ff4757;box-shadow:0 5px 0 #9b2433}
+#fire{right:18px;bottom:150px;background:#ffa502;box-shadow:0 5px 0 #a86800}
+#pauseBtn{right:18px;top:86px;background:#57606f;box-shadow:0 5px 0 #2f3542}
+#trophyPanel{
+position:fixed;
+top:70px;
+left:14px;
+width:260px;
+background:#111e;
+border:3px solid #f1c40f;
+border-radius:18px;
+padding:14px;
+z-index:120;
+display:none;
+color:white;
+box-shadow:0 0 25px #f1c40f66;
+}
+#trophyPanel h3{
+margin:0 0 10px 0;
+color:#f1c40f;
+}
+.rewardItem{
+background:#222c;
+border-radius:12px;
+padding:8px;
+margin:8px 0;
+font-weight:bold;
+}
+#trophyButton{
+  position:fixed;
+  top:calc(env(safe-area-inset-top) + 12px);
+  left:calc(env(safe-area-inset-left) + 12px);
+  z-index:9999;
+  background:#000c;
+  border:3px solid #f1c40f;
+  border-radius:999px;
+  color:white;
+  font-size:16px;
+  font-weight:bold;
+  padding:10px 14px;
+  box-shadow:0 0 18px #f1c40f66;
+  pointer-events:auto;
+  cursor:pointer;
+}
+.small{font-size:14px;color:#ddd;margin:2px}
+@media(max-width:650px){
+h1{font-size:30px}.badge{font-size:13px;padding:6px 9px}button{font-size:15px;padding:11px 15px}
+#up{left:70px;bottom:125px}#down{left:70px;bottom:35px}#left{left:14px;bottom:80px}#right{left:124px;bottom:80px}
+}
+
+#tutorial{
+  position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.82);padding:18px;
+}
+#tutorialBox{
+  max-width:560px;width:min(94vw,560px);background:linear-gradient(145deg,#1d1d43,#090914);
+  border:4px solid #f1c40f;border-radius:26px;padding:22px;box-shadow:0 0 35px #f1c40f55;
+  animation:tutorialPop .55s ease-out;
+}
+@keyframes tutorialPop{
+  0%{transform:scale(.45) rotate(-5deg);opacity:0;filter:blur(8px)}
+  70%{transform:scale(1.07) rotate(2deg);opacity:1;filter:blur(0)}
+  100%{transform:scale(1) rotate(0)}
+}
+
+
+@media (max-width: 900px){
+  canvas{
+    width:100vw !important;
+    height:100vh !important;
+  }
+
+  #ui{
+    transform:scale(1.15);
+    transform-origin:top center;
+  }
+
+  .badge{
+    font-size:18px !important;
+    padding:10px 14px !important;
+  }
+
+  button{
+    font-size:18px !important;
+    padding:14px 18px !important;
+  }
+}
+
+
+#autoBattlePanel{
+  position:fixed;
+  top:calc(env(safe-area-inset-top) + 12px);
+  right:calc(env(safe-area-inset-right) + 12px);
+  z-index:9999;
+  display:flex;
+  gap:6px;
+  align-items:center;
+  background:#000b;
+  border:3px solid #00a8ff;
+  border-radius:18px;
+  padding:8px;
+  box-shadow:0 0 18px #00a8ff66;
+}
+#autoBattlePanel button{
+  font-size:12px;
+  padding:8px 10px;
+}
+#autoBattlePanel input{
+  width:58px;
+  font-size:13px;
+  padding:8px;
+}
+@media(max-width:650px){
+  #autoBattlePanel{
+    top:calc(env(safe-area-inset-top) + 58px);
+    right:8px;
+    transform:scale(.88);
+    transform-origin:top right;
+  }
+}
+
+/* AUTO PANEL FINAL */
+
+#autoBattlePanel{
+  position:fixed;
+  top:calc(env(safe-area-inset-top) + 12px);
+  right:calc(env(safe-area-inset-right) + 12px);
+  z-index:10000;
+  display:flex;
+  gap:6px;
+  align-items:center;
+  background:#000c;
+  border:3px solid #00a8ff;
+  border-radius:18px;
+  padding:8px;
+  box-shadow:0 0 18px #00a8ff66;
+}
+#autoBattlePanel button{font-size:12px;padding:8px 10px}
+#autoBattlePanel input{width:58px;font-size:13px;padding:8px}
+@media(max-width:650px){
+  #autoBattlePanel{
+    top:calc(env(safe-area-inset-top) + 58px);
+    right:8px;
+    transform:scale(.88);
+    transform-origin:top right;
+  }
+}
+
+
+
+
+/* SMALL AUTO BATTLE ON PHONE */
+@media(max-width:650px){
+  #autoBattlePanel{
+    top:calc(env(safe-area-inset-top) + 8px) !important;
+    right:6px !important;
+    gap:3px !important;
+    padding:4px !important;
+    border-width:2px !important;
+    border-radius:12px !important;
+    transform:scale(.72) !important;
+    transform-origin:top right !important;
+  }
+  #autoBattlePanel button{
+    font-size:10px !important;
+    padding:5px 6px !important;
+    border-radius:9px !important;
+  }
+  #autoBattlePanel input{
+    width:42px !important;
+    font-size:10px !important;
+    padding:5px !important;
+    border-radius:8px !important;
+  }
+}
+
+
+/* BIGGER SHOPS ON PHONE */
+@media(max-width:650px){
+
+  #shop,
+  #charShop,
+  #trophyPanel{
+    width:88vw !important;
+    max-width:88vw !important;
+    max-height:78vh !important;
+    overflow-y:auto !important;
+    left:50% !important;
+    top:50% !important;
+    transform:translate(-50%,-50%) scale(1.05) !important;
+    padding:18px !important;
+    border-radius:22px !important;
+    z-index:99999 !important;
+  }
+
+  #shop button,
+  #charShop button,
+  #trophyPanel button{
+    font-size:17px !important;
+    padding:12px 14px !important;
+    margin:6px !important;
+    border-radius:14px !important;
+  }
+
+  #shop h2,
+  #charShop h2,
+  #trophyPanel h2{
+    font-size:28px !important;
+  }
+
+  #shop div,
+  #charShop div,
+  #trophyPanel div{
+    font-size:18px !important;
+  }
+}
+
+
+/* EPIC INTRO SCREEN */
+#introScreen{
+  position:fixed;
+  inset:0;
+  z-index:30000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 20% 25%, #ff7b0044, transparent 18%),
+    radial-gradient(circle at 80% 70%, #ff000044, transparent 20%),
+    linear-gradient(145deg,#070714,#171746,#060608);
+  color:white;
+}
+#introScreen::before{
+  content:"🔥 🐺 🐻 🔥 🦊 🐲 🔥";
+  position:absolute;
+  top:8%;
+  left:-10%;
+  width:120%;
+  font-size:64px;
+  opacity:.18;
+  animation:introFloat 8s linear infinite;
+  white-space:nowrap;
+}
+#introCard{
+  position:relative;
+  width:min(92vw,620px);
+  padding:28px;
+  border-radius:30px;
+  border:4px solid #f1c40f;
+  background:linear-gradient(160deg,#000b,#1d1d46dd);
+  box-shadow:0 0 55px #ff8c0066, inset 0 0 30px #ffffff12;
+  animation:introPop .6s ease-out;
+}
+#introTitle{
+  font-size:46px;
+  color:#f1c40f;
+  text-shadow:0 0 18px #ff6b00, 0 5px 0 #5c3b00;
+  margin:0 0 12px;
+}
+#introAnimals{
+  font-size:58px;
+  margin:12px 0;
+  filter:drop-shadow(0 0 14px #ff6b00);
+}
+#introScreen input{
+  width:min(85vw,360px);
+  margin:10px;
+  font-size:22px;
+  border:3px solid #f1c40f;
+  box-shadow:0 0 20px #f1c40f55;
+}
+#introScreen button{
+  background:#ff6b00;
+  box-shadow:0 6px 0 #9b3f00,0 0 18px #ff6b0099;
+  font-size:22px;
+}
+.fireBall{
+  position:absolute;
+  font-size:38px;
+  animation:fireFly 4s infinite ease-in-out;
+  opacity:.9;
+}
+.fireBall.f1{left:12%;top:18%;animation-delay:0s}
+.fireBall.f2{right:14%;top:25%;animation-delay:1s}
+.fireBall.f3{left:18%;bottom:18%;animation-delay:2s}
+.fireBall.f4{right:18%;bottom:15%;animation-delay:.5s}
+@keyframes introFloat{
+  from{transform:translateX(-8%)}
+  to{transform:translateX(8%)}
+}
+@keyframes introPop{
+  0%{transform:scale(.6) rotate(-3deg);opacity:0;filter:blur(8px)}
+  70%{transform:scale(1.06) rotate(1deg);opacity:1;filter:blur(0)}
+  100%{transform:scale(1) rotate(0)}
+}
+@keyframes fireFly{
+  0%,100%{transform:translateY(0) scale(1)}
+  50%{transform:translateY(-22px) scale(1.18)}
+}
+@media(max-width:650px){
+  #introTitle{font-size:32px}
+  #introAnimals{font-size:44px}
+  #introCard{padding:20px}
+}
+
+
+/* BIG REAL SHOP WINDOWS */
+#shop,
+#charShop{
+  position:fixed !important;
+  left:50% !important;
+  top:50% !important;
+  transform:translate(-50%,-50%) !important;
+  width:min(92vw,900px) !important;
+  max-width:900px !important;
+  max-height:78vh !important;
+  overflow-y:auto !important;
+  padding:26px !important;
+  border-width:5px !important;
+  border-radius:30px !important;
+  z-index:25000 !important;
+  background:#05050eee !important;
+  box-shadow:0 0 45px #f1c40f55 !important;
+}
+
+#shop h2,
+#charShop h2{
+  font-size:42px !important;
+  margin:12px 0 22px !important;
+}
+
+#shop .shopItem,
+#charShop .shopItem{
+  font-size:22px !important;
+  padding:18px !important;
+  margin:14px 0 !important;
+  border-radius:20px !important;
+}
+
+#shop button,
+#charShop button{
+  font-size:18px !important;
+  padding:13px 18px !important;
+  margin:5px !important;
+}
+
+#charShop .small{
+  font-size:18px !important;
+}
+
+@media(max-width:650px){
+  #shop,
+  #charShop{
+    width:94vw !important;
+    max-width:94vw !important;
+    max-height:82vh !important;
+    padding:18px !important;
+  }
+
+  #shop h2,
+  #charShop h2{
+    font-size:30px !important;
+  }
+
+  #shop .shopItem,
+  #charShop .shopItem{
+    font-size:18px !important;
+    padding:14px !important;
+  }
+
+  #shop button,
+  #charShop button{
+    font-size:15px !important;
+    padding:11px 13px !important;
+  }
+}
+
+
+/* WORLDS + PET + EFFECTS */
+#worldBanner{
+ position:fixed;
+ top:10px;
+ left:50%;
+ transform:translateX(-50%);
+ z-index:12000;
+ background:#000c;
+ border:3px solid #f1c40f;
+ border-radius:18px;
+ padding:8px 18px;
+ font-size:20px;
+ color:white;
+ box-shadow:0 0 20px #f1c40f55;
+}
+
+#__removedPetBox{
+ position:fixed;
+ bottom:10px;
+ right:10px;
+ z-index:12000;
+ background:#000c;
+ border:3px solid #2ed573;
+ border-radius:18px;
+ padding:8px 14px;
+ color:white;
+ font-size:18px;
+}
+
+#missionBox{
+ position:fixed;
+ bottom:10px;
+ left:10px;
+ z-index:12000;
+ background:#000c;
+ border:3px solid #00a8ff;
+ border-radius:18px;
+ padding:8px 14px;
+ color:white;
+ font-size:16px;
+ max-width:240px;
+}
+
+.screenFlash{
+ position:fixed;
+ inset:0;
+ background:rgba(255,140,0,.3);
+ z-index:50000;
+ pointer-events:none;
+ animation:flashAnim .35s ease-out;
+}
+
+@keyframes flashAnim{
+ from{opacity:1}
+ to{opacity:0}
+}
+
+
+/* BATTLE EVENTS */
+#battleEvent{
+  position:fixed;
+  top:76px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:16000;
+  background:#000d;
+  border:3px solid #ff6b00;
+  border-radius:18px;
+  padding:10px 18px;
+  color:white;
+  font-size:20px;
+  display:none;
+  box-shadow:0 0 25px #ff6b0077;
+}
+
+
+/* BIGGER MAP ON PHONE */
+@media(max-width:650px){
+  canvas{
+    width:100vw !important;
+    height:100vh !important;
+  }
+
+  #game{
+    transform:scale(1.28);
+    transform-origin:center center;
+  }
+
+  #ui{
+    transform:scale(1.08);
+    transform-origin:top center;
+  }
+
+  .badge{
+    font-size:18px !important;
+    padding:10px 14px !important;
+  }
+}
+
+
+/* COMPACT HUD ON PHONE */
+@media(max-width:650px){
+  #ui{
+    top:4px !important;
+    left:4px !important;
+    right:4px !important;
+    justify-content:flex-start !important;
+    gap:3px !important;
+    transform:none !important;
+    max-height:58px !important;
+    overflow:hidden !important;
+  }
+
+  #ui .badge{
+    font-size:10px !important;
+    padding:4px 6px !important;
+    border-width:1px !important;
+    margin:0 !important;
+    border-radius:999px !important;
+  }
+
+  #ui .badge:nth-child(n+7){
+    display:none !important;
+  }
+
+  #trophyButton{
+    transform:scale(.72) !important;
+    transform-origin:top left !important;
+  }
+
+  #worldBanner{
+    font-size:12px !important;
+    padding:4px 8px !important;
+    top:52px !important;
+  }
+
+  #battleEvent{
+    font-size:13px !important;
+    padding:6px 10px !important;
+    top:76px !important;
+  }
+}
+
+
+/* LOCAL WORLD RANK LEADERBOARD */
+#leaderboardPanel{
+  display:none;
+  position:fixed;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:min(92vw,720px);
+  max-height:82vh;
+  overflow-y:auto;
+  z-index:27000;
+  background:linear-gradient(145deg,#05050e,#171747);
+  border:5px solid #f1c40f;
+  border-radius:30px;
+  padding:24px;
+  color:white;
+  box-shadow:0 0 55px #f1c40f66;
+}
+#leaderboardPanel h2{
+  color:#f1c40f;
+  font-size:38px;
+  margin:8px 0 18px;
+  text-shadow:0 0 14px #ff9f00;
+}
+.leaderCard{
+  background:#ffffff18;
+  border:2px solid #ffffff25;
+  border-radius:20px;
+  padding:16px;
+  margin:12px 0;
+  font-size:20px;
+  text-align:left;
+}
+.leaderBigRank{
+  font-size:42px;
+  color:#2ed573;
+  text-align:center;
+  margin:10px 0;
+  text-shadow:0 0 18px #2ed57388;
+}
+.leaderRow{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  border-bottom:1px solid #ffffff20;
+  padding:8px 0;
+}
+.fakeTopItem{
+  background:#0008;
+  border-radius:14px;
+  padding:10px;
+  margin:8px 0;
+  text-align:left;
+}
+@media(max-width:650px){
+  #leaderboardPanel{width:94vw;padding:18px}
+  #leaderboardPanel h2{font-size:28px}
+  .leaderCard{font-size:16px;padding:12px}
+  .leaderBigRank{font-size:30px}
+}
+
+
+/* BRAWL STYLE SETTINGS */
+#settingsPanel{
+  display:none;
+  position:fixed;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:min(92vw,620px);
+  max-height:82vh;
+  overflow-y:auto;
+  z-index:28000;
+  background:linear-gradient(145deg,#111132,#05050d);
+  border:5px solid #00a8ff;
+  border-radius:30px;
+  padding:24px;
+  color:white;
+  box-shadow:0 0 55px #00a8ff66;
+}
+#settingsPanel h2{
+  color:#00a8ff;
+  font-size:38px;
+  margin:8px 0 18px;
+  text-shadow:0 0 14px #00a8ff;
+}
+.settingRow{
+  background:#ffffff18;
+  border:2px solid #ffffff25;
+  border-radius:20px;
+  padding:14px;
+  margin:12px 0;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  font-size:20px;
+}
+.settingRow button{
+  min-width:90px;
+}
+.settingHint{
+  font-size:14px;
+  color:#ddd;
+  margin-top:10px;
+}
+@media(max-width:650px){
+  #settingsPanel{
+    width:94vw;
+    padding:18px;
+  }
+  #settingsPanel h2{
+    font-size:28px;
+  }
+  .settingRow{
+    font-size:16px;
+    padding:12px;
+  }
+}
+
+
+/* SETTINGS: SMALL CONTROLS MODE */
+@media(max-width:650px){
+  body.smallControlsMode .ctrl{
+    transform:scale(.78);
+  }
+}
+
+
+/* DAILY REWARD + RESULT SCREEN */
+#dailyRewardPanel,
+#resultScreen{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:40000;
+  align-items:center;
+  justify-content:center;
+  background:rgba(0,0,0,.82);
+  padding:18px;
+}
+
+.rewardCard,
+.resultCard{
+  width:min(92vw,620px);
+  max-height:86vh;
+  overflow-y:auto;
+  background:linear-gradient(145deg,#09091b,#20205a);
+  border:5px solid #f1c40f;
+  border-radius:32px;
+  padding:26px;
+  color:white;
+  box-shadow:0 0 60px #f1c40f66;
+  animation:tutorialPop .45s ease-out;
+}
+
+.rewardCard h2,
+.resultCard h2{
+  font-size:42px;
+  margin:8px 0 14px;
+  color:#f1c40f;
+  text-shadow:0 0 18px #ff9f00;
+}
+
+.rewardGrid{
+  display:grid;
+  grid-template-columns:repeat(7,1fr);
+  gap:8px;
+  margin:16px 0;
+}
+
+.rewardDay{
+  background:#ffffff18;
+  border:2px solid #ffffff25;
+  border-radius:16px;
+  padding:10px 6px;
+  font-size:13px;
+}
+
+.rewardDay.active{
+  border-color:#2ed573;
+  box-shadow:0 0 18px #2ed57388;
+  background:#2ed57333;
+}
+
+.resultStats{
+  background:#ffffff18;
+  border-radius:20px;
+  padding:16px;
+  margin:14px 0;
+  text-align:left;
+  font-size:20px;
+}
+
+.resultStats div{
+  display:flex;
+  justify-content:space-between;
+  border-bottom:1px solid #ffffff22;
+  padding:8px 0;
+}
+
+.resultButtons{
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-top:18px;
+}
+
+@media(max-width:650px){
+  .rewardCard,
+  .resultCard{
+    width:94vw;
+    padding:18px;
+  }
+  .rewardCard h2,
+  .resultCard h2{
+    font-size:30px;
+  }
+  .rewardGrid{
+    grid-template-columns:repeat(4,1fr);
+  }
+  .resultStats{
+    font-size:16px;
+  }
+}
+
+</style>
+</head>
+<body>
+
+<div id="introScreen">
+  <div class="fireBall f1">🔥</div>
+  <div class="fireBall f2">🔥</div>
+  <div class="fireBall f3">🔥</div>
+  <div class="fireBall f4">🔥</div>
+
+  <div id="introCard">
+    <h1 id="introTitle">SUPER BEAR ISLAND</h1>
+    <div id="introAnimals">🐺 🐻 🔥 🐲</div>
+    <p class="small">Enter your hero name and begin the adventure!</p>
+    <input id="introNameInput" placeholder="Enter player name">
+    <br>
+    <button id="introOkButton" type="button">OK</button>
+  </div>
+</div>
+
+<div id="autoBattlePanel">
+  <button id="autoBattleBtn" type="button">AUTO BATTLE</button>
+  <input id="autoRoundsInput" type="number" min="1" max="50" value="2">
+  <button id="cancelAutoBtn" type="button">CANCEL</button>
+</div>
+
+
+<div id="trophyButton" onclick="toggleTrophyPanel()">🏆 Cups: <span id="trophyButtonCount">0</span></div>
+
+<div id="trophyPanel">
+<h3>🏆 TROPHIES</h3>
+<div class="rewardItem">🎁 100 Cups = +$500</div>
+<div class="rewardItem">⚡ 200 Cups = Speed Boost</div>
+<div class="rewardItem">❤️ 300 Cups = +50 Max HP</div>
+<div class="rewardItem">💥 500 Cups = Secret Power</div>
+<div class="rewardItem">👑 1000 Cups = Legendary Rank</div>
+<p style="margin-top:10px">Your Cups: <b><span id="panelTrophyCount">0</span></b></p>
+</div>
+
+<div id="lobby">
+<h1>SUPER BEAR ISLAND</h1>
+<input id="nameInput" placeholder="Enter player name" style="display:none;">
+<button id="okNameButton" type="button" style="display:none;background:#2ed573;box-shadow:0 5px 0 #1e824c">OK</button>
+<h2 id="savedName"></h2>
+<div id="renameBox" class="row" style="display:none;">
+  <input id="renameInput" placeholder="New player name">
+  <button type="button" style="background:#3498db;box-shadow:0 5px 0 #1f5f87" onclick="confirmRename()">SAVE NAME</button>
+  <button type="button" style="background:#57606f;box-shadow:0 5px 0 #2f3542" onclick="toggleRenameBox()">CANCEL</button>
+</div>
+<div id="selectedCharacter" style="font-size:72px;filter:drop-shadow(0 0 18px #f1c40f);margin:4px;">👦</div>
+<div id="selectedCharacterName" class="small">Current character: Rookie</div>
+<div class="row">
+<span class="badge">💰 $<span id="moneyLobby">0</span></span>
+<span class="badge">🔥 Level <span id="levelLobby">1</span></span>
+<span class="badge">⚡ Speed <span id="speedLobby">4.0</span></span>
+<span class="badge">🏆 Best <span id="bestLobby">---</span></span>
+<span class="badge">⏳ Need <span id="needLobby">20</span>s</span>
+<span class="badge">👤 <span id="rankLobby">Rookie</span></span>
+<span class="badge">✏️ Rename Cost $<span id="renameCostLobby">0</span></span>
+</div>
+<div class="row">
+<button id="startButton" type="button" style="display:none;">START</button>
+
+<button style="background:#f1c40f;color:#111;box-shadow:0 5px 0 #8f7200" onclick="toggleLeaderboard()">LEADERBOARD</button>
+<button style="background:#00a8ff;box-shadow:0 5px 0 #006494" onclick="toggleSettings()">SETTINGS</button>
+<button id="changeNameButton" type="button" style="background:#3498db;box-shadow:0 5px 0 #1f5f87" onclick="toggleRenameBox()">CHANGE NAME</button>
+<button style="background:#e67e22;box-shadow:0 5px 0 #944b0d" onclick="toggleShop()">UPGRADE SHOP</button>
+<button style="background:#8e44ad;box-shadow:0 5px 0 #552568" onclick="toggleCharShop()">CHARACTERS</button>
+
+</div>
+<div id="shop" class="panel">
+<button type="button" style="float:right;background:#ff4757;box-shadow:0 5px 0 #9b2433;padding:8px 12px;font-size:14px" onclick="closeShop()">✖ CLOSE</button>
+<h2>Upgrade Shop</h2>
+<div class="shopItem">
+  <span>⚡ Speed +0.3</span>
+  <div>
+    <button onclick="buySpeed(1)">x1 $<span id="speedCost1">150</span></button>
+    <button onclick="buySpeed(10)">x10 $<span id="speedCost10">1500</span></button>
+    <button onclick="buySpeed(50)">x50 $<span id="speedCost50">7500</span></button>
+    <button onclick="buySpeed(100)">x100 $<span id="speedCost100">15000</span></button>
+  </div>
+</div>
+<div class="shopItem">
+  <span>❤️ Max HP +20</span>
+  <div>
+    <button onclick="buyHP(1)">x1 $<span id="hpCost1">180</span></button>
+    <button onclick="buyHP(10)">x10 $<span id="hpCost10">1800</span></button>
+    <button onclick="buyHP(50)">x50 $<span id="hpCost50">9000</span></button>
+    <button onclick="buyHP(100)">x100 $<span id="hpCost100">18000</span></button>
+  </div>
+</div>
+<div class="shopItem">
+  <span>👊 Attack Power +1</span>
+  <div>
+    <button onclick="buyAttack(1)">x1 $<span id="attackCost1">220</span></button>
+    <button onclick="buyAttack(10)">x10 $<span id="attackCost10">2200</span></button>
+    <button onclick="buyAttack(50)">x50 $<span id="attackCost50">11000</span></button>
+    <button onclick="buyAttack(100)">x100 $<span id="attackCost100">22000</span></button>
+  </div>
+</div>
+</div>
+<div id="charShop" class="panel">
+<button type="button" style="float:right;background:#ff4757;box-shadow:0 5px 0 #9b2433;padding:8px 12px;font-size:14px" onclick="closeCharShop()">✖ CLOSE</button>
+<h2>Character Shop</h2>
+<p class="small">Characters unlock by level. Pick one you unlocked.</p>
+<div id="charList"></div>
+</div>
+
+<p class="small">PC: WASD / Arrows. Space = attack. Phone: buttons.</p>
+</div>
+
+<div id="ui">
+<span class="badge">❤️ <span id="hpUI">100</span></span>
+<span class="badge">⏱ <span id="timeUI">0.0</span>s</span>
+<span class="badge">💰 $<span id="moneyUI">0</span></span>
+<span class="badge">🔥 Level <span id="levelUI">1</span></span>
+<span class="badge">🏆 <span id="bestUI">---</span></span>
+<span class="badge">👤 <span id="rankUI">Rookie</span></span>
+<span class="badge">🎯 Left <span id="leftUI">0</span></span>
+<span class="badge">⏳ Need <span id="needUI">20</span>s</span>
+<span class="badge">🏆 Cups <span id="trophyUI">0</span></span>
+</div>
+
+<div id="controls">
+<button id="up" class="ctrl">⬆️</button>
+<button id="down" class="ctrl">⬇️</button>
+<button id="left" class="ctrl">⬅️</button>
+<button id="right" class="ctrl">➡️</button>
+<button id="attack" class="ctrl">ATTACK</button>
+<button id="fire" class="ctrl">FIRE</button>
+<button id="pauseBtn" class="ctrl" onclick="backToLobby('Paused')">LOBBY</button>
+</div>
+
+
+<div id="tutorial">
+  <div id="tutorialBox">
+    <h1>How to Play</h1>
+    <p>🎮 Move with WASD / arrows, or use the phone buttons.</p>
+    <p>👊 Press ATTACK or Space to hit nearby animals.</p>
+    <p>💰 Collect coins, beat all animals, and level up.</p>
+    <p>❤️ If animals touch you, you lose HP and your hero flashes red.</p>
+    <button type="button" onclick="closeTutorialAndStart()">START ADVENTURE</button>
+  </div>
+</div>
+
+
+<div id="leaderboardPanel">
+  <button type="button" style="float:right;background:#ff4757;box-shadow:0 5px 0 #9b2433;padding:8px 12px;font-size:14px" onclick="closeLeaderboard()">✖ CLOSE</button>
+  <h2>🏆 WORLD LEADERBOARD</h2>
+  <div class="leaderBigRank">World Rank: #<span id="worldRankText">---</span></div>
+  <div class="leaderCard">
+    <div class="leaderRow"><b>Player</b><span id="lbName">Player</span></div>
+    <div class="leaderRow"><b>Level</b><span id="lbLevel">1</span></div>
+    <div class="leaderRow"><b>Cups</b><span id="lbCups">0</span></div>
+    <div class="leaderRow"><b>Best Time</b><span id="lbBest">---</span></div>
+    <div class="leaderRow"><b>Power Score</b><span id="lbScore">0</span></div>
+  </div>
+  <h3>🌍 Around Your Rank</h3>
+  <div id="nearbyRanks"></div>
+  <p class="small">This is a local world-rank style leaderboard based on your progress.</p>
+</div>
+
+
+<div id="settingsPanel">
+  <button type="button" style="float:right;background:#ff4757;box-shadow:0 5px 0 #9b2433;padding:8px 12px;font-size:14px" onclick="closeSettings()">✖ CLOSE</button>
+  <h2>⚙️ SETTINGS</h2>
+
+  <div class="settingRow">
+    <span>🎵 Music</span>
+    <button id="musicSettingBtn" onclick="toggleSettingValue('music')">ON</button>
+  </div>
+
+  <div class="settingRow">
+    <span>🔊 Sound Effects</span>
+    <button id="sfxSettingBtn" onclick="toggleSettingValue('sfx')">ON</button>
+  </div>
+
+  <div class="settingRow">
+    <span>📳 Vibration</span>
+    <button id="vibrationSettingBtn" onclick="toggleSettingValue('vibration')">ON</button>
+  </div>
+
+  <div class="settingRow">
+    <span>🎮 Big Mobile Buttons</span>
+    <button id="bigButtonsSettingBtn" onclick="toggleSettingValue('bigButtons')">ON</button>
+  </div>
+
+  <div class="settingRow">
+    <span>🔥 Battle Popups</span>
+    <button id="popupsSettingBtn" onclick="toggleSettingValue('popups')">OFF</button>
+  </div>
+
+  <p class="settingHint">Settings are saved on this device, like a mobile game menu.</p>
+</div>
+
+
+<div id="dailyRewardPanel">
+  <div class="rewardCard">
+    <h2>🎁 DAILY REWARD</h2>
+    <p id="dailyRewardText">Come back every day for bigger rewards!</p>
+    <div class="rewardGrid">
+      <div class="rewardDay" id="rewardDay1">Day 1<br>💰 $500</div>
+      <div class="rewardDay" id="rewardDay2">Day 2<br>🏆 +20</div>
+      <div class="rewardDay" id="rewardDay3">Day 3<br>❤️ +50 HP</div>
+      <div class="rewardDay" id="rewardDay4">Day 4<br>💰 $1500</div>
+      <div class="rewardDay" id="rewardDay5">Day 5<br>🏆 +50</div>
+      <div class="rewardDay" id="rewardDay6">Day 6<br>👊 +2 ATK</div>
+      <div class="rewardDay" id="rewardDay7">Day 7<br>🔥 BIG PRIZE</div>
+    </div>
+    <button type="button" onclick="claimDailyReward()">CLAIM</button>
+    <button type="button" style="background:#57606f;box-shadow:0 5px 0 #2f3542" onclick="closeDailyReward()">LATER</button>
+  </div>
+</div>
+
+<div id="resultScreen">
+  <div class="resultCard">
+    <h2 id="resultTitle">VICTORY!</h2>
+    <div class="resultStats">
+      <div><b>⏱ Time</b><span id="resultTime">0.0s</span></div>
+      <div><b>💰 Money Earned</b><span id="resultMoney">$0</span></div>
+      <div><b>🏆 Cups Earned</b><span id="resultCups">0</span></div>
+      <div><b>🔥 Level</b><span id="resultLevel">1</span></div>
+    </div>
+    <div class="resultButtons">
+      <button type="button" onclick="resultNextRound()">NEXT ROUND</button>
+      <button type="button" style="background:#57606f;box-shadow:0 5px 0 #2f3542" onclick="resultGoLobby()">LOBBY</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="game"></canvas>
+<div id="battleEvent"></div>
+
+<div id="worldBanner">🌲 Forest World</div>
+<div id="missionBox">🎯 Mission: Defeat 20 enemies</div>
+
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const characters=[
+{level:1,emoji:"👦",name:"Rookie"},
+{level:2,emoji:"🧑‍🌾",name:"Forest Runner"},
+{level:4,emoji:"🦸‍♂️",name:"Hero"},
+{level:6,emoji:"🥷",name:"Ninja"},
+{level:8,emoji:"🧙‍♂️",name:"Wizard"},
+{level:10,emoji:"🤴",name:"Prince"},
+{level:12,emoji:"👑",name:"King"},
+{level:15,emoji:"🧞‍♂️",name:"Legend"},
+{level:18,emoji:"🐉",name:"Dragon Master"},
+{level:22,emoji:"🌟",name:"Star Champion"},
+{level:1000,emoji:"🌭",name:"Hot Dog Legend"},
+{level:10000,emoji:"🤖",name:"Robot God"}
+];
+let robotKills=0;
+let robotClones=[];
+let hotdogKills=0;
+let hotdogHelpers=[];
+let gameActive=false, keys={}, animationId=0;
+let level=Number(localStorage.getItem("level")||1);
+let bestTime=localStorage.getItem("bestTime")||null;
+let currentTime="0.0", startTime=0, lastBearClick=0;
+let player={
+name:localStorage.getItem("playerName")||"",
+money:Number(localStorage.getItem("money")||0),
+speedBonus:Number(localStorage.getItem("speedBonus")||0),
+hpBonus:Number(localStorage.getItem("hpBonus")||0),
+attackBonus:Number(localStorage.getItem("attackBonus")||0),
+char:localStorage.getItem("char")||"👦",
+rank:localStorage.getItem("rank")||"Rookie",
+x:0,y:0,hp:100,maxHP:100,speed:4,attack:1,hasBazooka:false
+};
+let enemies=[], bears=[], coins=[], missiles=[], effects=[];
+let enemyProjectiles=[];
+let battleEventTimer=0;
+let megaBoss=null;
+let playerHitFlash = 0;
+let roundTrophiesGiven=false;
+let renameCount=Number(localStorage.getItem("renameCount")||0);
+let renameCost=renameCount*5000;
+let autoBattleRounds=0;
+let autoBattleActive=false;
+let speedBuyCount=Number(localStorage.getItem("speedBuyCount")||0);
+let hpBuyCount=Number(localStorage.getItem("hpBuyCount")||0);
+let attackBuyCount=Number(localStorage.getItem("attackBuyCount")||0);
+let trophies=Number(localStorage.getItem("trophies")||0);
+let playerPickedCharacter=localStorage.getItem("playerPickedCharacter")==="yes";
+let trophyRewardClaimed=Number(localStorage.getItem("trophyRewardClaimed")||0);
+let completedFirstRound=localStorage.getItem("completedFirstRound")==="yes";
+
+
+function checkTrophyRewards(){
+const milestone=Math.floor(trophies/100);
+if(milestone>trophyRewardClaimed){
+trophyRewardClaimed=milestone;
+const reward=500*milestone;
+player.money+=reward;
+alert("🏆 Trophy Reward! +" + reward + "$");
+save();
+}
+}
+
+
+
+function toggleTrophyPanel(){
+const panel=document.getElementById("trophyPanel");
+panel.style.display = panel.style.display==="block" ? "none" : "block";
+updateTrophyUI();
+if(typeof updateLeaderboard==='function') updateLeaderboard();
+}
+
+function updateTrophyUI(){
+if(document.getElementById("trophyButtonCount")) document.getElementById("trophyButtonCount").innerText=trophies;
+if(document.getElementById("trophyUI")) document.getElementById("trophyUI").innerText=trophies;
+if(document.getElementById("panelTrophyCount")) document.getElementById("panelTrophyCount").innerText=trophies;
+}
+
+function checkTrophyRewards(){
+const milestone=Math.floor(trophies/100);
+if(milestone>trophyRewardClaimed){
+trophyRewardClaimed=milestone;
+const reward=500;
+player.money+=reward;
+alert("🏆 Trophy Reward! +$"+reward);
+save();
+}
+}
+
+function giveEndGameTrophies(){
+if(roundTrophiesGiven) return;
+roundTrophiesGiven=true;
+trophies+=10;
+checkTrophyRewards();
+save();
+updateTrophyUI();
+}
+
+
+function getUpgradeCost(base,count,amount){
+let total=0;
+for(let i=0;i<amount;i++){
+total += Math.floor(base * Math.pow(1.08, count+i));
+}
+return total;
+}
+
+function updateShopCosts(){
+const amounts=[1,10,50,100];
+amounts.forEach(a=>{
+const s=document.getElementById("speedCost"+a);
+if(s) s.innerText=getUpgradeCost(150,speedBuyCount,a);
+const h=document.getElementById("hpCost"+a);
+if(h) h.innerText=getUpgradeCost(180,hpBuyCount,a);
+const at=document.getElementById("attackCost"+a);
+if(at) at.innerText=getUpgradeCost(220,attackBuyCount,a);
+});
+}
+
+function startAutoBattle(){
+const input=document.getElementById("autoRoundsInput");
+autoBattleRounds=Math.max(1, Math.min(50, Number(input.value)||1));
+autoBattleActive=true;
+alert("AUTO BATTLE started for "+autoBattleRounds+" rounds!");
+startGame();
+}
+
+function cancelAutoBattle(){
+autoBattleActive=false;
+autoBattleRounds=0;
+alert("AUTO BATTLE cancelled.");
+}
+
+function resetKeys(){
+keys={};
+}
+
+function getRequiredTime(){
+  // Balanced: level 1 is a little harder but still fair.
+  // Level 1 = 36s, Level 2 = 34s, Level 3 = 32s...
+  // Minimum time is 20s.
+  return Math.max(20, 36 - (level - 1) * 2);
+}
+function save(){
+localStorage.setItem("playerName",player.name);
+localStorage.setItem("money",player.money);
+localStorage.setItem("level",level);
+localStorage.setItem("speedBonus",player.speedBonus);
+localStorage.setItem("hpBonus",player.hpBonus);
+localStorage.setItem("attackBonus",player.attackBonus);
+localStorage.setItem("char",player.char);
+localStorage.setItem("rank",player.rank);
+localStorage.setItem("renameCount",renameCount);
+localStorage.setItem("trophies",trophies);
+localStorage.setItem("trophyRewardClaimed",trophyRewardClaimed);
+localStorage.setItem("speedBuyCount",speedBuyCount);
+localStorage.setItem("hpBuyCount",hpBuyCount);
+localStorage.setItem("attackBuyCount",attackBuyCount);
+localStorage.setItem("completedFirstRound",completedFirstRound?"yes":"no");
+localStorage.setItem("playerPickedCharacter",playerPickedCharacter?"yes":"no");
+}
+function getDefaultStage(){
+let s=characters[0];
+for(const c of characters) if(level>=c.level) s=c;
+return s;
+}
+function refreshLobby(){
+const nameInput=document.getElementById("nameInput");
+if(player.name){nameInput.style.display="none";document.getElementById("savedName").innerText="Player: "+player.name;}
+document.getElementById("moneyLobby").innerText=player.money;
+document.getElementById("levelLobby").innerText=level;
+document.getElementById("speedLobby").innerText=(4+player.speedBonus).toFixed(1);
+document.getElementById("bestLobby").innerText=bestTime?bestTime+"s":"---";
+document.getElementById("needLobby").innerText=getRequiredTime();
+document.getElementById("rankLobby").innerText=player.rank+" "+player.char;
+if(document.getElementById("renameCostLobby")) document.getElementById("renameCostLobby").innerText=renameCost;
+document.getElementById("selectedCharacter").innerText=player.char;
+document.getElementById("selectedCharacterName").innerText="Current character: "+player.rank;
+if(document.getElementById("startButton")) document.getElementById("startButton").style.display=player.name?"inline-block":"none";
+if(document.getElementById("okNameButton")) document.getElementById("okNameButton").style.display=player.name?"none":"inline-block";
+buildCharShop();
+updateShopCosts();
+updateTrophyUI();
+}
+
+
+
+function toggleShop(){const s=document.getElementById("shop");s.style.display=s.style.display==="block"?"none":"block";}
+function closeShop(){document.getElementById("shop").style.display="none";}
+function toggleCharShop(){const s=document.getElementById("charShop");s.style.display=s.style.display==="block"?"none":"block";}
+function closeCharShop(){document.getElementById("charShop").style.display="none";}
+function buySpeed(amount=1){const cost=getUpgradeCost(150,speedBuyCount,amount);if(player.money>=cost){player.money-=cost;player.speedBonus+=0.3*amount;speedBuyCount+=amount;save();refreshLobby();}else{alert("Not enough money");}}
+function buyHP(amount=1){const cost=getUpgradeCost(180,hpBuyCount,amount);if(player.money>=cost){player.money-=cost;player.hpBonus+=20*amount;hpBuyCount+=amount;save();refreshLobby();}else{alert("Not enough money");}}
+function buyAttack(amount=1){const cost=getUpgradeCost(220,attackBuyCount,amount);if(player.money>=cost){player.money-=cost;player.attackBonus+=amount;attackBuyCount+=amount;save();refreshLobby();}else{alert("Not enough money");}}
+function buildCharShop(){
+const box=document.getElementById("charList");box.innerHTML="";
+characters.forEach(c=>{
+const unlocked=(player.rank==="ADMIN" || player.name==="Eitan1114" || level>=c.level);
+const div=document.createElement("div");div.className="shopItem";
+div.innerHTML=`<span>${c.emoji} ${c.name} ${unlocked?"":"(Level "+c.level+")"}</span>`;
+const btn=document.createElement("button");btn.textContent=unlocked?"Use":"Locked";btn.disabled=!unlocked;btn.style.opacity=unlocked?"1":"0.45";
+btn.onclick=()=>{player.char=c.emoji;player.rank=c.name;playerPickedCharacter=true;save();refreshLobby();};
+div.appendChild(btn);box.appendChild(div);
+});
+}
+
+
+
+function toggleRenameBox(){
+const box=document.getElementById("renameBox");
+box.style.display=box.style.display==="flex"?"none":"flex";
+document.getElementById("renameInput").value="";
+}
+
+function applyAdminIfNeeded(){
+if(player.name==="Eitan1114"){
+player.money=Math.max(player.money,999999);
+player.speedBonus=Math.max(player.speedBonus,3);
+player.hpBonus=Math.max(player.hpBonus,999);
+player.attackBonus=Math.max(player.attackBonus,20);
+if(!playerPickedCharacter){ player.char="🦸‍♂️"; }
+player.rank="ADMIN";
+}
+}
+
+function confirmRename(){
+const input=document.getElementById("renameInput").value.trim();
+if(!input){
+alert("Write a name first.");
+return;
+}
+if(input.length<3){
+alert("Name must be at least 3 letters.");
+return;
+}
+if(renameCost>0 && player.money<renameCost){
+alert("Not enough money! You need $"+renameCost+" to change name.");
+return;
+}
+if(renameCost>0){
+player.money-=renameCost;
+}
+
+player.name=input;
+localStorage.setItem("playerName",player.name);
+renameCount++;
+renameCost=renameCount*5000;
+
+applyAdminIfNeeded();
+save();
+refreshLobby();
+document.getElementById("renameBox").style.display="none";
+alert("Name changed to "+player.name+"! Next rename costs $"+renameCost);
+}
+
+function showTutorial(){
+document.getElementById("tutorial").style.display="flex";
+}
+function closeTutorialAndStart(){
+document.getElementById("tutorial").style.display="none";
+localStorage.setItem("tutorialSeen","yes");
+realStartGame();
+}
+function startGame(){
+if(!localStorage.getItem("tutorialSeen")){
+showTutorial();
+return;
+}
+realStartGame();
+}
+function realStartGame(){
+resetKeys();
+if(!player.name){player.name=document.getElementById("nameInput").value.trim()||"Player";localStorage.setItem("playerName",player.name);}
+if(player.name==="Eitan1114"){
+applyAdminIfNeeded();
+}else if(!localStorage.getItem("char")){
+const s=getDefaultStage();player.char=s.emoji;player.rank=s.name;
+}
+canvas.width=innerWidth;canvas.height=innerHeight;
+player.x=canvas.width/2;player.y=canvas.height/2;
+player.speed=Math.min(18,4+player.speedBonus+level*0.04);
+player.maxHP=110+player.hpBonus+level*8;player.hp=player.maxHP;
+player.attack=1+player.attackBonus;player.hasBazooka=false;
+enemies=[];bears=[];coins=[];missiles=[];effects=[];enemyProjectiles=[];robotClones=[];robotKills=0;hotdogHelpers=[];hotdogKills=0;
+const enemyCount=Math.min(70,24+Math.floor(level*2.1));
+const bearCount=Math.min(24,5+Math.floor(level/2));
+for(let i=0;i<enemyCount;i++) spawnEnemy();
+for(let i=0;i<bearCount;i++) spawnBear();
+for(let i=0;i<16;i++) spawnCoin();
+if(level%50===0) spawnMegaBoss();
+document.getElementById("lobby").style.display="none";
+document.getElementById("ui").style.display="flex";
+document.getElementById("controls").style.display="block";
+canvas.style.display="block";
+roundStartMoney=player.money;
+startTime=Date.now();gameActive=true;update();
+}
+function backToLobby(msg){
+resetKeys();
+gameActive=false;cancelAnimationFrame(animationId);
+if(msg) alert(msg);
+canvas.style.display="none";
+document.getElementById("ui").style.display="none";
+document.getElementById("controls").style.display="none";
+document.getElementById("lobby").style.display="flex";
+refreshLobby();
+
+if(autoBattleActive){
+autoBattleRounds--;
+if(autoBattleRounds>0){
+setTimeout(()=>{ startGame(); }, 700);
+}else{
+autoBattleActive=false;
+alert("AUTO BATTLE finished!");
+}
+}
+}
+function randomEdge(){
+const side=Math.floor(Math.random()*4);
+if(side===0) return {x:Math.random()*canvas.width,y:-40};
+if(side===1) return {x:canvas.width+40,y:Math.random()*canvas.height};
+if(side===2) return {x:Math.random()*canvas.width,y:canvas.height+40};
+return {x:-40,y:Math.random()*canvas.height};
+}
+
+function showBattleEvent(text){
+  const box=document.getElementById("battleEvent");
+  if(!box) return;
+  box.innerText=text;
+  box.style.display="block";
+  clearTimeout(battleEventTimer);
+  battleEventTimer=setTimeout(()=>{box.style.display="none";},1800);
+}
+
+function getEnemyType(){
+  const r=Math.random();
+  if(level>=12 && r<0.18) return "shooter";
+  if(level>=8 && r<0.36) return "charger";
+  if(level>=5 && r<0.56) return "tank";
+  return "normal";
+}
+
+function enemyEmojiByType(type){
+  if(type==="shooter") return "🦂";
+  if(type==="charger") return "🐗";
+  if(type==="tank") return "🐻‍❄️";
+  return level<5?"🐺":level<10?"🦊":"👾";
+}
+
+function updateEnemyProjectiles(){
+  for(let i=enemyProjectiles.length-1;i>=0;i--){
+    const p=enemyProjectiles[i];
+    p.x+=p.vx;
+    p.y+=p.vy;
+    if(Math.hypot(player.x-p.x,player.y-p.y)<35){
+      player.hp-=0.75;
+      playerHitFlash=16;
+      enemyProjectiles.splice(i,1);
+      continue;
+    }
+    if(p.x<-80||p.y<-80||p.x>canvas.width+80||p.y>canvas.height+80){
+      enemyProjectiles.splice(i,1);
+    }
+  }
+}
+
+function maybeSpawnBattleEvent(){
+  // Random mid-round popups are off by default. Turn them on in Settings.
+  if(!gameSettings || !gameSettings.popups) return;
+  if(Math.random()<0.0012){
+    showBattleEvent("🔥 BONUS WAVE!");
+    for(let i=0;i<3;i++) spawnEnemy();
+  }
+}
+
+function spawnEnemy(){
+const p=randomEdge();
+const type=getEnemyType();
+let hp = level >= 10 ? 9 : 3;
+let speed = Math.min(1.75,0.20+level*0.03);
+
+if(type==="tank"){ hp += 5; speed *= 0.65; }
+if(type==="charger"){ hp += 1; speed *= 1.55; }
+if(type==="shooter"){ hp += 2; speed *= 0.8; }
+
+enemies.push({
+  x:p.x,
+  y:p.y,
+  speed:speed,
+  hp:hp,
+  type:type,
+  emoji:enemyEmojiByType(type),
+  cooldown:60+Math.random()*80,
+  chargeTimer:0
+});
+}
+function spawnBear(){
+const p=randomEdge();
+bears.push({x:p.x,y:p.y,speed:Math.min(1.35,0.18+level*0.025),hp: level >= 10 ? 12 : 6,emoji:level<8?"🐻":level<14?"🐼":"🐲"});
+}
+
+function spawnMegaBoss(){
+const bossNumber = Math.max(1, Math.floor(level/50));
+const bossHP = 180 + (bossNumber-1) * 40;
+megaBoss={
+x:canvas.width/2,
+y:-120,
+speed:0.65+level*0.005,
+hp:bossHP,
+maxHP:bossHP,
+emoji:"🦖"
+};
+}
+
+function spawnCoin(){coins.push({x:Math.random()*(canvas.width-80)+40,y:Math.random()*(canvas.height-120)+80});}
+function addHealthBonus(){
+player.hp = Math.min(player.maxHP, player.hp + 10);
+}
+
+function normalAttack(){if(!gameActive)return;effects.push({x:player.x,y:player.y,t:10});hitAll(105,player.attack);}
+function hitAll(range,dmg){
+for(let i=enemies.length-1;i>=0;i--){if(Math.hypot(player.x-enemies[i].x,player.y-enemies[i].y)<range){enemies[i].hp-=dmg;if(enemies[i].hp<=0){enemies.splice(i,1);player.money+=20;addHealthBonus();onPlayerKilledAnimal();onHotDogKilledAnimal();}}}
+for(let i=bears.length-1;i>=0;i--){if(Math.hypot(player.x-bears[i].x,player.y-bears[i].y)<range){bears[i].hp-=dmg;if(bears[i].hp<=0){bears.splice(i,1);player.money+=70;addHealthBonus();onPlayerKilledAnimal();onHotDogKilledAnimal();}}}
+if(megaBoss && Math.hypot(player.x-megaBoss.x,player.y-megaBoss.y)<range+40){
+megaBoss.hp-=dmg;
+if(megaBoss.hp<=0){megaBoss=null;player.money+=1000;addHealthBonus();onPlayerKilledAnimal();onHotDogKilledAnimal();}
+}
+}
+function fireAt(x,y){
+if(!player.hasBazooka)return;
+const a=Math.atan2(y-player.y,x-player.x);
+missiles.push({x:player.x,y:player.y,vx:Math.cos(a)*10,vy:Math.sin(a)*10});
+}
+function handleClick(x,y){
+if(!gameActive)return;
+for(const b of bears){
+if(!player.hasBazooka && Math.hypot(x-b.x,y-b.y)<90){
+const now=Date.now();
+if(now-lastBearClick<350){player.hasBazooka=true;alert("SECRET BAZOOKA UNLOCKED!");}
+lastBearClick=now;return;
+}}
+if(player.hasBazooka) fireAt(x,y); else normalAttack();
+}
+canvas.addEventListener("mousedown",e=>handleClick(e.clientX,e.clientY));
+canvas.addEventListener("touchstart",e=>{e.preventDefault();const t=e.touches[0];handleClick(t.clientX,t.clientY);},{passive:false});
+window.addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Space")normalAttack();});
+window.addEventListener("keyup",e=>keys[e.code]=false);
+function bind(id,code){
+const b=document.getElementById(id);
+b.addEventListener("touchstart",e=>{e.preventDefault();keys[code]=true;},{passive:false});
+b.addEventListener("touchend",e=>{e.preventDefault();keys[code]=false;},{passive:false});
+b.addEventListener("mousedown",()=>keys[code]=true);
+b.addEventListener("mouseup",()=>keys[code]=false);
+}
+bind("up","ArrowUp");bind("down","ArrowDown");bind("left","ArrowLeft");bind("right","ArrowRight");
+document.getElementById("attack").onclick=normalAttack;
+document.getElementById("fire").onclick=()=>fireAt(player.x+220,player.y);
+function moveToward(e){const a=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(a)*e.speed;e.y+=Math.sin(a)*e.speed;}
+
+
+
+function update(){
+if(!gameActive)return;
+currentTime=((Date.now()-startTime)/1000).toFixed(1);
+if(keys.ArrowUp||keys.KeyW)player.y-=player.speed;
+if(keys.ArrowDown||keys.KeyS)player.y+=player.speed;
+if(keys.ArrowLeft||keys.KeyA)player.x-=player.speed;
+if(keys.ArrowRight||keys.KeyD)player.x+=player.speed;
+player.x=Math.max(25,Math.min(canvas.width-25,player.x));
+player.y=Math.max(70,Math.min(canvas.height-25,player.y));
+enemies.forEach(e=>{ if(Math.random()<0.002) petAttack(e);
+moveToward(e);
+if(Math.hypot(player.x-e.x,player.y-e.y)<32){
+player.hp-=0.12;
+playerHitFlash=10;
+}
+});
+bears.forEach(b=>{
+moveToward(b);
+if(Math.hypot(player.x-b.x,player.y-b.y)<42){
+player.hp-=0.18;
+playerHitFlash=10;
+}
+});
+
+if(megaBoss){
+moveToward(megaBoss);
+if(Math.hypot(player.x-megaBoss.x,player.y-megaBoss.y)<65){
+player.hp-=0.38;
+playerHitFlash=14;
+}
+}
+for(let i=missiles.length-1;i>=0;i--){
+const m=missiles[i];m.x+=m.vx;m.y+=m.vy;
+let used=false;
+for(let j=enemies.length-1;j>=0;j--){if(Math.hypot(m.x-enemies[j].x,m.y-enemies[j].y)<45){enemies.splice(j,1);missiles.splice(i,1);player.money+=30;addHealthBonus();onPlayerKilledAnimal();onHotDogKilledAnimal();used=true;break;}}
+if(used)continue;
+for(let j=bears.length-1;j>=0;j--){if(Math.hypot(m.x-bears[j].x,m.y-bears[j].y)<58){bears[j].hp-=3;missiles.splice(i,1);if(bears[j].hp<=0){bears.splice(j,1);player.money+=90;addHealthBonus();onPlayerKilledAnimal();onHotDogKilledAnimal();}break;}}
+if(missiles[i] && megaBoss && Math.hypot(m.x-megaBoss.x,m.y-megaBoss.y)<85){
+megaBoss.hp-=3;
+missiles.splice(i,1);
+if(megaBoss.hp<=0){megaBoss=null;player.money+=1000;addHealthBonus();onPlayerKilledAnimal();onHotDogKilledAnimal();}
+}
+}
+for(let i=coins.length-1;i>=0;i--){if(Math.hypot(player.x-coins[i].x,player.y-coins[i].y)<35){coins.splice(i,1);player.money+=10;spawnCoin();}}
+effects.forEach((e,i)=>{e.t--;if(e.t<=0)effects.splice(i,1);});
+updateEnemyProjectiles();
+updateRobotClones();
+updateHotDogHelpers();
+maybeSpawnBattleEvent();
+if(player.hp<=0){save();showResultScreen("lose","GAME OVER!",currentTime,Math.max(0,player.money-roundStartMoney),0,level);return;}
+if(enemies.length===0&&bears.length===0&&!megaBoss){
+const requiredTime = getRequiredTime();
+if(Number(currentTime) <= requiredTime){
+if(!bestTime||Number(currentTime)<Number(bestTime)){bestTime=currentTime;localStorage.setItem("bestTime",bestTime);}
+giveEndGameTrophies();
+const moneyBeforeBonus=player.money;
+level++;
+player.money+=250;
+save();
+showResultScreen("victory","VICTORY!",currentTime,Math.max(0,player.money-roundStartMoney),10,level-1+" → "+level);
+}else{
+save();
+showResultScreen("slow","TOO SLOW!",currentTime,Math.max(0,player.money-roundStartMoney),0,level);
+}
+return;
+}
+updateWorldTheme();
+draw();animationId=requestAnimationFrame(update);
+}
+function mobileFont(mobileSize, desktopSize){
+return (window.innerWidth<900?mobileSize:desktopSize)+"px Arial";
+}
+
+function draw(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle=level<6?"#67aa5d":level<12?"#4e8058":level<18?"#5b557f":"#303052";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.textAlign="center";
+coins.forEach(c=>{ctx.font="28px Arial";ctx.fillText("💰",c.x,c.y);});
+enemies.forEach(e=>{ if(Math.random()<0.002) petAttack(e);ctx.font="44px Arial";ctx.fillText(e.emoji,e.x,e.y);});
+bears.forEach(b=>{ctx.font=mobileFont(72,54);ctx.fillText(b.emoji,b.x,b.y);ctx.font="16px Arial";ctx.fillText("HP "+b.hp,b.x,b.y-45);});
+if(megaBoss){
+ctx.font=mobileFont(150,110);
+ctx.fillText(megaBoss.emoji,megaBoss.x,megaBoss.y);
+ctx.font="22px Arial";
+ctx.fillStyle="white";
+ctx.fillText("MEGA BOSS HP "+megaBoss.hp+"/"+megaBoss.maxHP,megaBoss.x,megaBoss.y-80);
+}
+missiles.forEach(m=>{ctx.font="30px Arial";ctx.fillText("🔥",m.x,m.y);});
+robotClones.forEach(c=>{ctx.font=mobileFont(70,52);ctx.fillText("🤖",c.x,c.y);ctx.font="12px Arial";ctx.fillText("CLONE",c.x,c.y-28);});
+enemyProjectiles.forEach(p=>{ctx.font="26px Arial";ctx.fillText("☄️",p.x,p.y);});
+effects.forEach(e=>{ctx.font="52px Arial";ctx.fillText("💥",e.x,e.y);});
+ctx.font=mobileFont(104,72);
+if(playerHitFlash>0){
+ctx.save();
+ctx.shadowColor="red";
+ctx.shadowBlur=25;
+ctx.fillStyle="red";
+ctx.fillText(player.char,player.x,player.y);
+ctx.restore();
+playerHitFlash--;
+}else{
+ctx.fillStyle="white";
+ctx.fillText(player.char,player.x,player.y);
+}
+if(player.hasBazooka){ctx.font="34px Arial";ctx.fillText("🔫",player.x+38,player.y-25);}
+document.getElementById("hpUI").innerText=Math.floor(player.hp);
+document.getElementById("timeUI").innerText=currentTime;
+document.getElementById("moneyUI").innerText=player.money;
+document.getElementById("levelUI").innerText=level;
+document.getElementById("bestUI").innerText=bestTime?bestTime+"s":"---";
+document.getElementById("rankUI").innerText=player.rank+" "+player.char;
+document.getElementById("leftUI").innerText=enemies.length+bears.length+(megaBoss?1:0);
+document.getElementById("needUI").innerText=getRequiredTime();
+updateTrophyUI();
+document.getElementById("trophyUI").innerText=trophies;
+}
+window.addEventListener("resize",()=>{if(gameActive){canvas.width=innerWidth;canvas.height=innerHeight;}});
+window.addEventListener("blur",resetKeys);
+document.addEventListener("visibilitychange",()=>{if(document.hidden) resetKeys();});
+window.addEventListener("mouseup",resetKeys);
+window.addEventListener("touchend",()=>{}, {passive:true});
+refreshLobby();
+updateTrophyUI();
+
+
+
+
+/* EPIC INTRO FLOW */
+function showIntroIfNeeded(){
+  const intro=document.getElementById("introScreen");
+  if(!intro) return;
+
+  if(player.name){
+    intro.style.display="none";
+    const start=document.getElementById("startButton");
+    if(start) start.style.display="inline-block";
+    return;
+  }
+
+  intro.style.display="flex";
+  const oldName=document.getElementById("nameInput");
+  const introInput=document.getElementById("introNameInput");
+  if(oldName && introInput) introInput.value=oldName.value || "";
+}
+
+function confirmIntroName(){
+  const introInput=document.getElementById("introNameInput");
+  const oldName=document.getElementById("nameInput");
+  const name=(introInput && introInput.value ? introInput.value.trim() : "");
+
+  if(!name){
+    alert("Write your name first.");
+    return;
+  }
+
+  if(oldName) oldName.value=name;
+
+  player.name=name;
+  localStorage.setItem("playerName",player.name);
+
+  if(typeof finalApplyAdmin==="function") finalApplyAdmin();
+  else if(typeof applyAdminIfNeeded==="function") applyAdminIfNeeded();
+
+  save();
+  refreshLobby();
+
+  const intro=document.getElementById("introScreen");
+  if(intro) intro.style.display="none";
+
+  const saved=document.getElementById("savedName");
+  if(saved) saved.innerText="Player: "+player.name;
+
+  const start=document.getElementById("startButton");
+  if(start) start.style.display="inline-block";
+}
+
+function wireIntroScreen(){
+  const btn=document.getElementById("introOkButton");
+  const input=document.getElementById("introNameInput");
+  if(btn) btn.onclick=confirmIntroName;
+  if(input){
+    input.addEventListener("keydown",e=>{
+      if(e.key==="Enter") confirmIntroName();
+    });
+  }
+  showIntroIfNeeded();
+}
+
+
+/* COOL EXTRA FEATURES */
+let killCount=0;
+
+function getWorldInfo(){
+  if(level>=300) return {name:"🌙 Night World",bg:"#0b1025"};
+  if(level>=200) return {name:"❄️ Snow World",bg:"#18324d"};
+  if(level>=100) return {name:"🔥 Lava World",bg:"#3b1205"};
+  return {name:"🌲 Forest World",bg:"#0e1a12"};
+}
+
+function updateWorldTheme(){
+  const w=getWorldInfo();
+  const banner=document.getElementById("worldBanner");
+  if(banner) banner.innerText=w.name;
+  document.body.style.background=w.bg;
+}
+
+
+
+function isHotDogCharacter(){
+  return player.char==="🌭" || player.rank==="Hot Dog Legend";
+}
+
+function spawnHotDogHelpers(){
+  if(hotdogHelpers.length>=2) return;
+
+  hotdogHelpers.push({
+    type:"ketchup",
+    emoji:"🥫",
+    x:player.x-85,
+    y:player.y+55,
+    attackCooldown:0
+  });
+
+  hotdogHelpers.push({
+    type:"mustard",
+    emoji:"🟨",
+    x:player.x+85,
+    y:player.y+55,
+    attackCooldown:0
+  });
+
+  
+}
+
+function updateHotDogHelpers(){
+  if(!gameActive || hotdogHelpers.length===0) return;
+
+  const targets=[...enemies,...bears];
+  if(megaBoss) targets.push(megaBoss);
+
+  hotdogHelpers.forEach((h,idx)=>{
+    if(targets.length===0){
+      const followX=player.x+(idx===0?-80:80);
+      const followY=player.y+70;
+      h.x+=(followX-h.x)*0.07;
+      h.y+=(followY-h.y)*0.07;
+      return;
+    }
+
+    let target=null;
+    let best=999999;
+    targets.forEach(t=>{
+      const d=Math.hypot(h.x-t.x,h.y-t.y);
+      if(d<best){best=d;target=t;}
+    });
+
+    if(target){
+      const a=Math.atan2(target.y-h.y,target.x-h.x);
+      h.x+=Math.cos(a)*3.3;
+      h.y+=Math.sin(a)*3.3;
+
+      if(best<42 && h.attackCooldown<=0){
+        // Not very strong: small damage
+        target.hp-=0.25;
+        h.attackCooldown=38;
+        effects.push({x:target.x,y:target.y,t:4});
+
+        if(target.hp<=0){
+          if(enemies.includes(target)){
+            enemies.splice(enemies.indexOf(target),1);
+            player.money+=10;
+            addHealthBonus();
+          }else if(bears.includes(target)){
+            bears.splice(bears.indexOf(target),1);
+            player.money+=35;
+            addHealthBonus();
+          }else if(megaBoss===target){
+            megaBoss=null;
+            player.money+=500;
+            addHealthBonus();
+          }
+        }
+      }
+    }
+
+    if(h.attackCooldown>0) h.attackCooldown--;
+  });
+}
+
+function onHotDogKilledAnimal(){
+  if(isHotDogCharacter()){
+    hotdogKills++;
+    if(hotdogKills>=5){
+      hotdogKills=0;
+      spawnHotDogHelpers();
+    }
+  }
+}
+
+function isRobotCharacter(){
+  return player.char==="🤖" || player.rank==="Robot God";
+}
+
+function spawnRobotClone(){
+  if(robotClones.length>=3) return;
+  robotClones.push({
+    x:player.x-45-Math.random()*40,
+    y:player.y+45+Math.random()*40,
+    hp:40,
+    attackCooldown:0
+  });
+  showBattleEvent("🤖 Robot clone created!");
+}
+
+function onPlayerKilledAnimal(){
+  if(isRobotCharacter()){
+    robotKills++;
+    if(robotKills>=5){
+      robotKills=0;
+      spawnRobotClone();
+    }
+  }
+}
+
+function updateRobotClones(){
+  if(!gameActive || robotClones.length===0) return;
+  const targets=[...enemies,...bears];
+  if(megaBoss) targets.push(megaBoss);
+
+  for(let c of robotClones){
+    if(targets.length===0){
+      c.x+=(player.x-65-c.x)*0.06;
+      c.y+=(player.y+65-c.y)*0.06;
+      continue;
+    }
+
+    let target=null;
+    let best=999999;
+    targets.forEach(t=>{
+      const d=Math.hypot(c.x-t.x,c.y-t.y);
+      if(d<best){best=d;target=t;}
+    });
+
+    if(target){
+      const a=Math.atan2(target.y-c.y,target.x-c.x);
+      c.x+=Math.cos(a)*4.2;
+      c.y+=Math.sin(a)*4.2;
+
+      if(best<45 && c.attackCooldown<=0){
+        target.hp-=0.5;
+        c.attackCooldown=25;
+        effects.push({x:target.x,y:target.y,t:5});
+
+        if(target.hp<=0){
+          if(enemies.includes(target)){
+            enemies.splice(enemies.indexOf(target),1);
+            player.money+=15;
+            addHealthBonus();
+          }else if(bears.includes(target)){
+            bears.splice(bears.indexOf(target),1);
+            player.money+=50;
+            addHealthBonus();
+          }else if(megaBoss===target){
+            megaBoss=null;
+            player.money+=700;
+            addHealthBonus();
+          }
+        }
+      }
+    }
+
+    if(c.attackCooldown>0) c.attackCooldown--;
+  }
+}
+
+function addKillEffects(){
+  killCount++;
+
+  // heal small amount
+  player.hp=Math.min(player.maxHP,player.hp+3);
+
+  // mission rewards
+  if(killCount===20){
+    player.money+=5000;
+    trophies+=10;
+    alert("🎯 Mission Complete! +5000 coins +10 trophies");
+  }
+
+  // flashy effect
+  const flash=document.createElement("div");
+  flash.className="screenFlash";
+  document.body.appendChild(flash);
+  setTimeout(()=>flash.remove(),350);
+}
+
+function petAttack(enemy){
+  enemy.hp--;
+}
+
+const oldEnemyDie = typeof enemyDie === "function" ? enemyDie : null;
+
+
+function calculatePlayerScore(){
+  const cups = Number(trophies || 0);
+  const lvl = Number(level || 1);
+  const moneyScore = Math.floor((player.money || 0) / 1000);
+  const bestBonus = bestTime ? Math.max(0, 300 - Math.floor(Number(bestTime)*10)) : 0;
+  return (lvl * 120) + (cups * 8) + moneyScore + bestBonus;
+}
+
+function calculateWorldRank(){
+  const score = calculatePlayerScore();
+  return Math.max(1, Math.floor(50000 / Math.max(1, score / 80)));
+}
+
+function updateLeaderboard(){
+  const score = calculatePlayerScore();
+  const rank = calculateWorldRank();
+
+  const setText=(id,text)=>{const el=document.getElementById(id); if(el) el.innerText=text;};
+  setText("worldRankText", rank);
+  setText("lbName", player.name || "Player");
+  setText("lbLevel", level);
+  setText("lbCups", trophies || 0);
+  setText("lbBest", bestTime ? bestTime + "s" : "---");
+  setText("lbScore", score);
+
+  const nearby = document.getElementById("nearbyRanks");
+  if(nearby){
+    const names = ["BearKing", "WolfRunner", "FireKid", "IslandPro"];
+    nearby.innerHTML = "";
+    [
+      {rank: Math.max(1,rank-2), name:names[0], text:"Ahead"},
+      {rank: Math.max(1,rank-1), name:names[1], text:"Close"},
+      {rank: rank, name:player.name || "You", text:"YOU"},
+      {rank: rank+1, name:names[2], text:"Behind"},
+      {rank: rank+2, name:names[3], text:"Behind"}
+    ].forEach(item=>{
+      const div=document.createElement("div");
+      div.className="fakeTopItem";
+      div.innerHTML=`#${item.rank} — <b>${item.name}</b> <span style="float:right">${item.text}</span>`;
+      nearby.appendChild(div);
+    });
+  }
+}
+
+function toggleLeaderboard(){
+  const panel=document.getElementById("leaderboardPanel");
+  if(!panel) return;
+  updateLeaderboard();
+  panel.style.display=panel.style.display==="block"?"none":"block";
+}
+
+function closeLeaderboard(){
+  const panel=document.getElementById("leaderboardPanel");
+  if(panel) panel.style.display="none";
+}
+
+
+let gameSettings = JSON.parse(localStorage.getItem("gameSettings") || '{"music":true,"sfx":true,"vibration":true,"bigButtons":true,"popups":false}');
+
+function saveSettings(){
+  localStorage.setItem("gameSettings", JSON.stringify(gameSettings));
+}
+
+function updateSettingsUI(){
+  const setBtn=(id,on)=>{
+    const btn=document.getElementById(id);
+    if(!btn) return;
+    btn.innerText=on?"ON":"OFF";
+    btn.style.background=on?"#2ed573":"#57606f";
+    btn.style.boxShadow=on?"0 5px 0 #1e824c":"0 5px 0 #2f3542";
+  };
+
+  setBtn("musicSettingBtn", gameSettings.music);
+  setBtn("sfxSettingBtn", gameSettings.sfx);
+  setBtn("vibrationSettingBtn", gameSettings.vibration);
+  setBtn("bigButtonsSettingBtn", gameSettings.bigButtons);
+  setBtn("popupsSettingBtn", gameSettings.popups);
+
+  document.body.classList.toggle("smallControlsMode", !gameSettings.bigButtons);
+}
+
+function toggleSettingValue(key){
+  gameSettings[key]=!gameSettings[key];
+  saveSettings();
+  updateSettingsUI();
+}
+
+function toggleSettings(){
+  const panel=document.getElementById("settingsPanel");
+  if(!panel) return;
+  updateSettingsUI();
+  panel.style.display=panel.style.display==="block"?"none":"block";
+}
+
+function closeSettings(){
+  const panel=document.getElementById("settingsPanel");
+  if(panel) panel.style.display="none";
+}
+
+
+/* DAILY REWARD + RESULT SCREEN LOGIC */
+let roundStartMoney=0;
+let lastResultType="lobby";
+let resultPendingAuto=false;
+
+function todayKey(){
+  return new Date().toISOString().slice(0,10);
+}
+
+function checkDailyReward(){
+  if(!completedFirstRound) return;
+  const last=localStorage.getItem("dailyRewardLastClaim");
+  if(last===todayKey()) return;
+
+  const panel=document.getElementById("dailyRewardPanel");
+  if(!panel) return;
+
+  const streak=Number(localStorage.getItem("dailyRewardStreak")||0);
+  const nextDay=(streak%7)+1;
+
+  for(let i=1;i<=7;i++){
+    const el=document.getElementById("rewardDay"+i);
+    if(el) el.classList.toggle("active", i===nextDay);
+  }
+
+  const text=document.getElementById("dailyRewardText");
+  if(text) text.innerText="Your reward is ready! Day "+nextDay+" reward.";
+
+  panel.style.display="flex";
+}
+
+function claimDailyReward(){
+  const last=localStorage.getItem("dailyRewardLastClaim");
+  if(last===todayKey()){
+    closeDailyReward();
+    return;
+  }
+
+  let streak=Number(localStorage.getItem("dailyRewardStreak")||0);
+  streak=(streak%7)+1;
+
+  let msg="";
+  if(streak===1){ player.money+=500; msg="Day 1 reward: +$500"; }
+  if(streak===2){ trophies+=20; msg="Day 2 reward: +20 cups"; }
+  if(streak===3){ player.hpBonus+=50; msg="Day 3 reward: +50 Max HP"; }
+  if(streak===4){ player.money+=1500; msg="Day 4 reward: +$1500"; }
+  if(streak===5){ trophies+=50; msg="Day 5 reward: +50 cups"; }
+  if(streak===6){ player.attackBonus+=2; msg="Day 6 reward: +2 Attack"; }
+  if(streak===7){ player.money+=5000; trophies+=100; player.hpBonus+=100; msg="Day 7 BIG PRIZE: +$5000, +100 cups, +100 HP"; }
+
+  localStorage.setItem("dailyRewardLastClaim",todayKey());
+  localStorage.setItem("dailyRewardStreak",streak);
+
+  save();
+  refreshLobby();
+  if(typeof updateTrophyUI==="function") updateTrophyUI();
+  closeDailyReward();
+  alert("🎁 "+msg);
+}
+
+function closeDailyReward(){
+  const panel=document.getElementById("dailyRewardPanel");
+  if(panel) panel.style.display="none";
+}
+
+function showResultScreen(type,title,time,moneyEarned,cupsEarned,levelText){
+  completedFirstRound=true;
+  localStorage.setItem("completedFirstRound","yes");
+  gameActive=false;
+  cancelAnimationFrame(animationId);
+
+  canvas.style.display="none";
+  document.getElementById("ui").style.display="none";
+  document.getElementById("controls").style.display="none";
+  document.getElementById("lobby").style.display="none";
+
+  lastResultType=type;
+  const panel=document.getElementById("resultScreen");
+  if(!panel) return;
+
+  document.getElementById("resultTitle").innerText=title;
+  document.getElementById("resultTime").innerText=time+"s";
+  document.getElementById("resultMoney").innerText="$"+moneyEarned;
+  document.getElementById("resultCups").innerText=cupsEarned;
+  document.getElementById("resultLevel").innerText=levelText;
+
+  panel.style.display="flex";
+}
+
+function closeResultScreen(){
+  const panel=document.getElementById("resultScreen");
+  if(panel) panel.style.display="none";
+}
+
+function resultGoLobby(){
+  closeResultScreen();
+  document.getElementById("lobby").style.display="flex";
+  refreshLobby();
+}
+
+function resultNextRound(){
+  closeResultScreen();
+  if(lastResultType==="victory"){
+    realStartGame();
+  }else{
+    document.getElementById("lobby").style.display="flex";
+    refreshLobby();
+  }
+}
+
+/* FINAL STABLE BUTTON FIX */
+function finalApplyAdmin(){
+  if(player.name==="Eitan1114"){
+    player.money=Math.max(player.money,999999);
+    player.speedBonus=Math.max(player.speedBonus,3);
+    player.hpBonus=Math.max(player.hpBonus,999);
+    player.attackBonus=Math.max(player.attackBonus,20);
+    player.char="🦸‍♂️";
+    player.rank="ADMIN";
+  }
+}
+
+function finalConfirmName(){
+  const input=document.getElementById("nameInput");
+  const ok=document.getElementById("okNameButton");
+  const start=document.getElementById("startButton");
+  const saved=document.getElementById("savedName");
+
+  const name=(input && input.value ? input.value.trim() : "");
+  if(!name){
+    alert("Write your name first.");
+    return;
+  }
+
+  player.name=name;
+  localStorage.setItem("playerName",player.name);
+  finalApplyAdmin();
+  save();
+
+  if(input) input.style.display="none";
+  if(ok) ok.style.display="none";
+  if(saved) saved.innerText="Player: "+player.name;
+  if(start) start.style.display="inline-block";
+
+  refreshLobby();
+}
+
+function finalStartGame(){
+  try{
+    if(!player.name){
+      finalConfirmName();
+      if(!player.name) return;
+    }
+
+    // On phones, show tutorial and make the button work with touch.
+    if(window.innerWidth < 900){
+      showTutorial();
+
+      setTimeout(()=>{
+        const btn=document.querySelector("#tutorial button");
+
+        if(btn){
+          btn.addEventListener("touchstart", ()=>{
+            localStorage.setItem("tutorialSeen","yes");
+            realStartGame();
+          }, {once:true});
+        }
+
+      },100);
+
+      return;
+    }
+
+    // On computer, show tutorial only the first time.
+    if(!localStorage.getItem("tutorialSeen")){
+      showTutorial();
+      return;
+    }
+
+    realStartGame();
+
+  }catch(err){
+    alert("START ERROR: "+err.message);
+    console.error(err);
+  }
+}
+
+function finalWireButtons(){
+  const ok=document.getElementById("okNameButton");
+  const start=document.getElementById("startButton");
+  const auto=document.getElementById("autoBattleBtn");
+  const cancel=document.getElementById("cancelAutoBtn");
+
+  if(ok) ok.onclick=finalConfirmName;
+  if(start) start.onclick=finalStartGame;
+  if(auto) auto.onclick=startAutoBattle;
+  if(cancel) cancel.onclick=cancelAutoBattle;
+
+  if(player.name){
+    const input=document.getElementById("nameInput");
+    const saved=document.getElementById("savedName");
+    if(input) input.style.display="none";
+    if(ok) ok.style.display="none";
+    if(saved) saved.innerText="Player: "+player.name;
+    if(start) start.style.display="inline-block";
+  }else{
+    if(start) start.style.display="none";
+  }
+}
+
+refreshLobby();
+if(typeof updateTrophyUI==="function") updateTrophyUI();
+finalWireButtons();
+window.addEventListener("load", finalWireButtons);
+setTimeout(finalWireButtons, 100);
+setTimeout(checkDailyReward,600);
+updateSettingsUI();
+wireIntroScreen();
+setTimeout(wireIntroScreen,100);
+
+
+
+</script>
+</body>
+</html>
